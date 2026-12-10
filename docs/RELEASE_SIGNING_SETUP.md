@@ -1,64 +1,37 @@
-# ONE AI — Permanent Release Keystore Setup
+# ONE AI — Permanent Release Signing Setup
 
-## Purpose and current status
+## Current state
 
-This procedure is designed for the owner to operate from a phone using GitHub Actions. The workflow at `.github/workflows/prepare-release-keystore.yml` runs only when manually dispatched on `foundation/bubble-panel-gestures` with the exact confirmation phrase.
+The permanent signing key has been generated once. The successful GitHub Actions run is [run 48553117745](https://github.com/p1prince/one-ai/actions/runs/48553117745), attempt 3. Its encrypted backup artifact is named `one-ai-release-keystore-encrypted-backup`. The owner reports downloading that backup.
 
-**Adding this workflow does not create a keystore.** It does not build an APK, configure Gradle release signing, change GitHub secrets, merge branches, or publish a release. Those remain separate steps and approvals.
+The key-generation workflow is deliberately one-time. **Never run it again.** The artifact currently expires on 10 March 2027. The current signed-build workflow retrieves that encrypted artifact from run 48553117745, so this is a temporary retrieval path—not yet permanent storage. Before that date, move the encrypted backup to a durable owner-controlled location and update the workflow to retrieve it there.
 
-The workflow is deliberately one-time. It checks the workflow's run history and refuses to generate another key after a successful generation run. Never try to create a replacement key as a troubleshooting step.
+## Required repository secrets
 
-## Before running it: create four GitHub Actions secrets
+These four secrets were created by the owner and must remain unchanged:
 
-On GitHub in your phone browser:
+- `ONEAI_RELEASE_KEYSTORE_PASSWORD` — at least 20 characters.
+- `ONEAI_RELEASE_KEY_ALIAS` — the alias used when the key was created (expected value: `oneai-release`).
+- `ONEAI_RELEASE_KEY_PASSWORD` — at least 20 characters.
+- `ONEAI_RELEASE_BACKUP_PASSPHRASE` — at least 32 characters; decrypts the backup.
 
-1. Open the `p1prince/one-ai` repository.
-2. Open **Settings → Secrets and variables → Actions**.
-3. Under **Repository secrets**, choose **New repository secret** for each item below.
-4. Generate unique random values with a reputable password manager. Do not reuse your GitHub password or AI-provider passwords.
-5. Do not paste any of these values into ChatGPT, an issue, a commit, or a workflow input.
+Never paste any secret into chat, source files, workflow inputs, or logs. Do not expose the decrypted JKS file.
 
-| Secret name | Value requirements | Purpose |
-|---|---|---|
-| `ONEAI_RELEASE_KEYSTORE_PASSWORD` | Random, at least 20 characters | Protects the JKS keystore container |
-| `ONEAI_RELEASE_KEY_ALIAS` | 1–40 characters; letters, numbers, dot, underscore or hyphen | Alias identifying the signing key |
-| `ONEAI_RELEASE_KEY_PASSWORD` | Random, at least 20 characters | Protects the private key entry |
-| `ONEAI_RELEASE_BACKUP_PASSPHRASE` | Unique random passphrase, at least 32 characters | Encrypts the downloadable backup |
+## What has been prepared
 
-Save all four values in your password manager before proceeding. The alias is not normally a secret, but storing it with the other signing details avoids losing it. The backup passphrase must be different from both key passwords.
+- `app/build.gradle.kts` now defines a dedicated `oneAiRelease` signing configuration. It reads the keystore path and passwords from environment variables. Debug builds continue to use Android's debug signing.
+- `.github/workflows/build-signed-release-candidate.yml` is manual-only and restricted to `foundation/bubble-panel-gestures`. It requires the exact confirmation phrase `BUILD-ONEAI-SIGNED-RELEASE-CANDIDATE`.
+- If manually authorized and run, the workflow downloads the encrypted backup from the successful generation run, decrypts it only on the temporary GitHub runner, checks the keystore alias and compares the recovered public certificate, builds only `:app:assembleCoreRelease`, verifies the APK signer fingerprint, creates a SHA-256 checksum, uploads a 30-day candidate artifact, and removes temporary signing material.
+- It does not publish a GitHub Release or merge anything into `main`.
 
-## Generate the keystore — only after the owner is ready
+## Important limitations and next actions
 
-1. Confirm all four repository secrets have been saved correctly.
-2. Open the repository's **Actions** tab.
-3. Select **Prepare ONE AI Release Keystore**.
-4. Choose **Run workflow** and select branch `foundation/bubble-panel-gestures`.
-5. In the confirmation field, enter exactly `GENERATE-ONEAI-RELEASE-KEY`.
-6. Start the workflow once and wait for it to finish successfully.
-7. Download the artifact named `one-ai-release-keystore-encrypted-backup` immediately and save it in at least two secure locations on your phone or trusted storage.
+1. The 90-day artifact is only a temporary source for the build workflow. Establish durable secure storage before 10 March 2027; do not rely on this artifact as permanent storage.
+2. The workflow has not been run and no signed APK has been built. Running it requires a separate explicit owner authorization.
+3. The current app version remains `0.2.0` / version code `2`. The proposed first official version is `1.0.0` / code `3`, but version changes are deferred until release-candidate review.
+4. A debug-installed app may not accept an update signed with the new permanent release key. Plan the first debug-to-release transition and protect user data before any uninstall.
+5. The capabilities flavor has a different application ID and is not the consumer Core release target.
 
-The artifact contains only:
-- The JKS keystore encrypted with the separate backup passphrase using GPG symmetric AES-256 encryption.
-- The public signing certificate and its SHA-256 fingerprint.
-- A checksum file and recovery notes.
+## Recovery
 
-The unencrypted JKS file is not uploaded as an artifact. The GitHub-hosted runner is temporary and the workflow removes its working keystore when the job exits.
-
-**Important:** GitHub Actions artifacts expire after 90 days in this workflow. Download and retain the encrypted backup immediately; do not treat the artifact as the permanent backup. Keep the backup passphrase separate from the encrypted file. Never share the decrypted `.jks` file.
-
-## Recovery and long-term use
-
-To recover the JKS on a trusted computer in the future, use GPG to decrypt `oneai-release.jks.gpg` with `ONEAI_RELEASE_BACKUP_PASSPHRASE`. The recovered JKS then requires the keystore password, key password, and alias saved in your password manager.
-
-The certificate fingerprint is public and can be used to verify that later release APKs use the same signing identity.
-
-The current workflow only generates and backs up the key. **It does not yet connect the keystore to Gradle or the signed release pipeline.** Before release signing is enabled, a separate secure method must be established for the build workflow to retrieve the encrypted keystore and decrypt it with a protected secret. Do not upload the decrypted keystore to the repository or expose it in logs or artifacts. The encrypted artifact's 90-day lifetime must be addressed before relying on it as the build pipeline's long-term source.
-
-## Safety rules
-
-- Never run this workflow a second time after a successful generation. A second key would be a different signing identity and could break all future in-place updates.
-- Do not delete the encrypted backup or forget the backup passphrase.
-- Do not put any password or private key in source control, workflow inputs, issue comments, pull requests, or chat.
-- Do not enable release signing or publish a release until the encrypted backup has been downloaded and independently verified.
-- Keep Core package ID `com.oneai.app` unchanged and use the same permanent key for every official release.
-- A debug-signed test installation may require a one-time transition plan before installing the first release-signed APK.
+On a trusted computer, decrypt `oneai-release.jks.gpg` with GPG using `ONEAI_RELEASE_BACKUP_PASSPHRASE`. The resulting JKS also requires the keystore password, key password, and alias. The PEM certificate and fingerprint are public verification material. Keep the encrypted backup and its passphrase in separate secure locations.
