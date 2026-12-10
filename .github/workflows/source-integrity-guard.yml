@@ -1,0 +1,42 @@
+name: Source Integrity Guard
+
+on:
+  pull_request:
+    branches:
+      - main
+      - recovery/v1.0-full-source-restoration
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: oneai-source-integrity-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    name: inspect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check protected source integrity
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OWNER_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'owner-approved-destructive-change') }}
+        run: |
+          python scripts/guard_source_integrity.py \
+            --base "$BASE_SHA" \
+            --head "$HEAD_SHA" \
+            --owner-approved "$OWNER_APPROVED"
