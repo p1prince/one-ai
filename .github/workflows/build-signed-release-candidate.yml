@@ -83,6 +83,9 @@ jobs:
 
       - name: Verify APK signature and create checksum
         shell: bash
+        env:
+          ONEAI_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ONEAI_RELEASE_KEYSTORE_PASSWORD }}
+          ONEAI_RELEASE_KEY_ALIAS: ${{ secrets.ONEAI_RELEASE_KEY_ALIAS }}
         run: |
           set -euo pipefail
           apk="app/build/outputs/apk/core/release/app-core-release.apk"
