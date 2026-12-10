@@ -1,0 +1,58 @@
+name: Validate ONE AI Release Signing Configuration
+
+# No APK is built. Manual-only so this check cannot trigger a package build.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oneai-release-config-validation
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          accept-android-sdk-licenses: true
+
+      - name: Compile and run tests without building APKs
+        run: |
+          gradle --no-daemon \
+            :app:testCoreDebugUnitTest \
+            :app:testCapabilitiesDebugUnitTest \
+            :app:lintCoreDebug \
+            :app:lintCapabilitiesDebug \
+            :app:compileCoreDebugAndroidTestKotlin
+
+      - name: Confirm no APK was produced
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find app/build/outputs/apk -type f -name '*.apk' -print -quit 2>/dev/null | grep -q .; then
+            echo "Unexpected APK output found; validation must remain APK-free."
+            exit 1
+          fi
+          echo "Validation passed without producing an APK."
