@@ -1,6 +1,6 @@
 name: Validate ONE AI Release Signing Configuration
 
-# No APK is built. Manual-only so this check cannot trigger a package build.
+# Manual-only. Validates the selected ref and never builds an APK.
 on:
   workflow_dispatch:
 
@@ -13,11 +13,11 @@ concurrency:
 
 jobs:
   validate:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/foundation/bubble-panel-gestures'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout
+      - name: Checkout selected branch
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
