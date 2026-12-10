@@ -27,13 +27,13 @@ This tracker is the active record for the V1.0 release and distribution phase. I
 | Batch | Work | Status | Evidence / next action |
 |---:|---|---|---|
 | 1 | Release baseline and identity audit | ✅ Complete | Exact branch HEAD and CI verified; Core and capabilities application IDs and version values inspected; build/validation workflows reviewed; repository release-signing configuration and upgrade/data-continuity risks documented below. |
-| 2 | Permanent release signing and build pipeline | ⚪ Not started | Next batch. Requires separate explicit owner authorization before creating/importing a permanent release key or changing protected signing secrets. |
+| 2 | Permanent release signing and build pipeline | 🟡 Preparation only | Owner approved adding a guarded, manual keystore-generation workflow and phone-friendly instructions. No key has been generated; owner must create the four Actions secrets and explicitly run the workflow. Gradle signing and release build pipeline remain unconfigured. |
 | 3 | Core in-app update manager | ⚪ Not started | Must be included before first public V1.0 so V1.0 can discover later releases. |
 | 4 | Upgrade continuity and data preservation | ⚪ Not started | Test same-package, same-release-signer in-place upgrades and data continuity. |
 | 5 | V1.0 release candidate review and owner acceptance | ⚪ Not started | Requires exact signed artifact and device test evidence. |
 | 6 | Merge, tag and publish ONE AI 1.0.0 | 🔒 Owner authorization required | No merge, tag, release publication or release APK is authorized yet. |
 
-## Batch 1 — Audit findings
+## Batch 2 — Signing preparation (not yet key generation)\n\n- Added `.github/workflows/prepare-release-keystore.yml`, a manually triggered workflow restricted to `foundation/bubble-panel-gestures` and an exact confirmation phrase. It requires four pre-created Actions secrets, checks for a prior successful generation run, creates a 4096-bit RSA JKS key with a 10,000-day validity, exports the public certificate/fingerprint, and uploads only a GPG AES-256-encrypted keystore backup.\n- Added `docs/RELEASE_SIGNING_SETUP.md` with phone-based secret setup, one-time generation, download, recovery, and safety instructions.\n- No keystore has been generated. No Actions secrets have been created or changed. No APK has been built. No Gradle release-signing configuration has been added.\n- The encrypted artifact has a 90-day retention limit and must be downloaded immediately. A separate durable retrieval path for the future signing workflow must be designed before relying on the artifact as long-term build storage.\n- Next owner action: create the four repository secrets using a password manager, then explicitly authorize/run the one-time workflow. Do not run it until the encrypted backup and recovery details can be retained safely.\n\n## Batch 1 — Audit findings
 
 ### Identity and versioning
 
@@ -85,6 +85,6 @@ This tracker is the active record for the V1.0 release and distribution phase. I
 |---|---|---|---|
 | 2026-11-09 | `658fd987089ed9770a38fc9545c54362882573ff` | Owner-tested current app baseline, including Floating Bubble interaction and Settings section navigation | Android Validation #693 passed on exact SHA; owner reports device test passed |
 | 2026-11-09 | `5b1b6c34ca391deaedce12032108a0c369631722` | Established the V1.0 release roadmap and archive structure | Android Validation #694 passed on exact SHA; documentation-only commit |
-| 2026-12-10 | `7b56a288b9a69e8a5e610cc276310249be37d0f8` | Completed Batch 1 identity, CI/workflow, signing-configuration and data-continuity audit; recorded findings and next batch | Tracker-only documentation commit; no app source, APK, signing key or secret changed |
+| 2026-12-10 | `7b56a288b9a69e8a5e610cc276310249be37d0f8` | Completed Batch 1 identity, CI/workflow, signing-configuration and data-continuity audit; recorded findings and next batch | Tracker-only documentation commit; no app source, APK, signing key or secret changed |\n| 2026-12-10 | `1391aa82c411e85499f9bb417f71417a5431fb69`, `6d0757d3154746619b742c26e9d760fb8ee8cd35`, `3d7de6d825b16c8686c857d0248659f3e000c8ab`, `d9296fa1218c8bdf411b6a32f884a3d8c078caec` | Prepared guarded one-time encrypted keystore workflow and phone-friendly setup/recovery documentation | Workflow/docs only; no key generated, no secrets changed, no APK built; CI verification pending |
 
 Update this file after each batch with exact commit SHA, CI run ID, device/emulator evidence, owner approvals, and the next single task. Never mark a batch complete based on a plan or a code review alone.
