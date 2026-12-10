@@ -9,7 +9,7 @@
 - Repository: `p1prince/one-ai`
 - Development branch: `foundation/bubble-panel-gestures`
 - Owner-tested app baseline: `658fd987089ed9770a38fc9545c54362882573ff`
-- Current release preparation branch HEAD: `9a0320c219cc05db7066a3b0f159a9e3e2f61cb4` (tracker update commit follows)
+- Current release preparation branch HEAD: `780ecf83b85c785a330dcfd4373c49e7d13910e1`
 - Core application ID: `com.oneai.app`
 - Capabilities application ID: `com.oneai.app.capabilities`
 - Current version: `0.2.0`, version code `2`
