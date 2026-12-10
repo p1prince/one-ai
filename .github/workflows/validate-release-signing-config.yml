@@ -1,7 +1,9 @@
 name: Validate ONE AI Release Signing Configuration
 
-# No APK is built. Manual-only so this check cannot trigger a package build.
+# No APK is built. This validation is safe to run on this isolated recovery branch.
 on:
+  push:
+    branches: ['recovery/v1.0-full-source-restoration']
   workflow_dispatch:
 
 permissions:
