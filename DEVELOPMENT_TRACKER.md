@@ -1,3 +1,15 @@
+# RECOVERY STATUS — 2026-12-10
+
+- Recovery branch: `recovery/v1.0-full-source-restoration`
+- Restored source baseline: `658fd987089ed9770a38fc9545c54362882573ff` (owner-tested app; 415 tracked tree entries)
+- The complete app, plugin SDK, test kit, samples, reference plugins, tests and original development history are retained from that baseline.
+- Release signing integration has been reapplied without replacing the app architecture or feature source. The Gradle change is limited to environment-backed release signing; debug signing and existing dependencies/flavors remain intact.
+- The original permanent signing key and all five owner-configured GitHub Actions secrets are to remain unchanged. Never regenerate or expose them.
+- Recovery is isolated. Do not merge to `main`, change existing branches, create a tag/release, or build an APK without separate explicit authorization.
+- Validation status: pending no-APK workflow run on this recovery branch. No APK has been built by this recovery.
+
+---
+
 # ONE AI — Development Tracker
 
 > **MANDATORY SCOPE LOCK (owner-approved 2026-11-07):** Read `docs/PROJECT_CONTINUATION_RULES.md` before any work. The current product is the complete standalone ONE AI application plus its generic Kodi-inspired plugin management system and SDK. Individual capability plugins (Browser/Web Research, Voice, Screen Intelligence, App Control, Device Control, AutoDroid, etc.) are future examples only—not current tasks, stages, acceptance criteria, or dependencies. Do not extract, package, build, or integrate them. Stage 8 is the generic SDK; Stage 9 is the generic Plugin Centre and Bubble integration. The 12-stage structure remains fixed. This owner-approved scope lock supersedes conflicting older tracker/audit entries.

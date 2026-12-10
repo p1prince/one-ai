@@ -1,0 +1,128 @@
+name: Build ONE AI Signed Release Candidate
+
+# Manual, guarded, and development-branch-only. Adding this workflow does not run it.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_release_build:
+        description: 'Type BUILD-ONEAI-SIGNED-RELEASE-CANDIDATE to authorize a signed candidate build'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: oneai-signed-release-candidate
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/recovery/v1.0-full-source-restoration' && inputs.confirm_release_build == 'BUILD-ONEAI-SIGNED-RELEASE-CANDIDATE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          accept-android-sdk-licenses: true
+
+      - name: Restore and verify permanent signing key
+        shell: bash
+        env:
+          BACKUP_BASE64: ${{ secrets.ONEAI_RELEASE_KEYSTORE_BACKUP_BASE64 }}
+          BACKUP_PASSPHRASE: ${{ secrets.ONEAI_RELEASE_BACKUP_PASSPHRASE }}
+          STORE_PASSWORD: ${{ secrets.ONEAI_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ONEAI_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ONEAI_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/oneai-signing"
+          mkdir -m 700 -p "$work/backup"
+          test -n "$BACKUP_BASE64"
+          printf '%s' "$BACKUP_BASE64" | base64 --decode > "$work/backup.zip"
+          unzip -tq "$work/backup.zip"
+          unzip -q "$work/backup.zip" -d "$work/backup"
+
+          encrypted="$(find "$work/backup" -type f -name 'oneai-release.jks.gpg' -print -quit)"
+          certificate="$(find "$work/backup" -type f -name 'oneai-release-certificate.pem' -print -quit)"
+          test -n "$encrypted" && test -s "$encrypted"
+          test -n "$certificate" && test -s "$certificate"
+
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --no-symkey-cache \
+            --pinentry-mode loopback --passphrase-fd 0 \
+            --output "$work/oneai-release.jks" --decrypt "$encrypted"
+
+          keytool -list -keystore "$work/oneai-release.jks" \
+            -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          keytool -certreq -alias "$KEY_ALIAS" -keystore "$work/oneai-release.jks" \
+            -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+            -file "$work/key-password-check.csr" >/dev/null
+          rm -f "$work/key-password-check.csr"
+
+          keytool -exportcert -rfc -alias "$KEY_ALIAS" \
+            -keystore "$work/oneai-release.jks" -storepass "$STORE_PASSWORD" \
+            -file "$work/recovered-certificate.pem"
+          cmp "$work/recovered-certificate.pem" "$certificate"
+
+          echo "ONEAI_RELEASE_KEYSTORE_PATH=$work/oneai-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed Core release APK
+        env:
+          ONEAI_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ONEAI_RELEASE_KEYSTORE_PASSWORD }}
+          ONEAI_RELEASE_KEY_ALIAS: ${{ secrets.ONEAI_RELEASE_KEY_ALIAS }}
+          ONEAI_RELEASE_KEY_PASSWORD: ${{ secrets.ONEAI_RELEASE_KEY_PASSWORD }}
+        run: gradle --no-daemon :app:assembleCoreRelease
+
+      - name: Verify APK signature and create checksum
+        shell: bash
+        env:
+          ONEAI_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ONEAI_RELEASE_KEYSTORE_PASSWORD }}
+          ONEAI_RELEASE_KEY_ALIAS: ${{ secrets.ONEAI_RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/core/release/app-core-release.apk"
+          test -s "$apk"
+          cert="$RUNNER_TEMP/oneai-signing/apk-signer-cert.der"
+          keytool -exportcert -alias "$ONEAI_RELEASE_KEY_ALIAS" \
+            -keystore "$ONEAI_RELEASE_KEYSTORE_PATH" \
+            -storepass "$ONEAI_RELEASE_KEYSTORE_PASSWORD" -file "$cert"
+          expected="$(sha256sum "$cert" | cut -d ' ' -f1)"
+          actual="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" \
+            | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n1)"
+          test -n "$actual"
+          test "$actual" = "$expected"
+          sha256sum "$apk" > "$apk.sha256"
+          echo "APK signature matches the permanent ONE AI release certificate."
+
+      - name: Upload signed candidate (not a public release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: one-ai-signed-release-candidate
+          path: |
+            app/build/outputs/apk/core/release/app-core-release.apk
+            app/build/outputs/apk/core/release/app-core-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary signing material
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/oneai-signing"

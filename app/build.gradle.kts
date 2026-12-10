@@ -4,6 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Permanent release signing values are supplied only by the guarded GitHub Actions job.
+// Debug builds continue to use Android's normal debug signing.
+val releaseKeystorePath = providers.environmentVariable("ONEAI_RELEASE_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("ONEAI_RELEASE_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("ONEAI_RELEASE_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("ONEAI_RELEASE_KEY_PASSWORD").orNull
+
 android {
     namespace = "com.oneai.app"
     compileSdk = 36
@@ -25,6 +32,19 @@ android {
             dimension = "edition"
             applicationIdSuffix = ".capabilities"
             versionNameSuffix = "-capabilities"
+        }
+    }
+    signingConfigs {
+        create("oneAiRelease") {
+            storeFile = releaseKeystorePath?.let { file(it) }
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("oneAiRelease")
         }
     }
     buildFeatures { compose = true }
