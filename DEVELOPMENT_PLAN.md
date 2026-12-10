@@ -27,7 +27,7 @@ The proposed version bump is not applied until the release-candidate batch is re
 
 ### Batch 1 — Release baseline and identity audit
 
-**Status: Complete (historical evidence; verify live state before relying on it).**
+**Status: Complete (as recorded in the release tracker).**
 
 Audit and record:
 - Repository, active branch, exact HEAD and CI state.
@@ -128,14 +128,16 @@ Only after explicit owner authorization:
 
 ## Current recorded position at plan restoration
 
-This section is a historical handoff snapshot, not live verification. Recheck the repository before acting.
+This section is a historical handoff snapshot taken from `DEVELOPMENT_TRACKER.md`; it is not live verification. Recheck the repository and workflow history before acting.
 
 - Batch 1 was recorded complete.
 - Batch 2 was recorded in progress.
-- The permanent encrypted keystore backup had been generated and the owner had confirmed setting the required GitHub secrets.
-- The no-APK signing-configuration validation workflow had passed after a retry for a transient Maven Central HTTP 429. The successful validation was recorded on development commit `5ad443d6a3c878fbdf781052f6ba85bf4b18f7f5`, workflow run ID `48567722895`.
-- No signed APK had been built.
+- The permanent encrypted keystore backup had been generated successfully in workflow run `48553117745`, attempt 3, on `main`. Artifact ID: `16409937575`; the owner confirmed downloading it.
+- The owner confirmed creating the `ONEAI_RELEASE_KEYSTORE_BACKUP_BASE64` repository secret from the encrypted backup ZIP.
+- Release signing configuration and the guarded signed-candidate workflow were added. No signed APK had been built and the signed-candidate workflow had not been run.
+- The no-APK signing-configuration validation workflow had been corrected on `main` at `46e3f5656d476564e364c49b89867dde6359ea9c` to permit selecting the development branch. The tracker at restoration time recorded that it had **not yet been rerun against the development branch**.
+- The recorded current app version remained `0.2.0`, versionCode `2`; proposed `1.0.0` / code `3` was deferred.
+- No app code had been merged into `main`. No public release had been created.
 - Batches 3–6 had not started.
-- No merge, tag or public release was authorized.
 
-**Next action:** Continue Batch 2 by reviewing the guarded signed-release-candidate workflow and encrypted-backup restore/verification logic. Do not trigger the signed candidate workflow as part of that review.
+**Next action:** Run the corrected no-APK release-signing configuration validation against `foundation/bubble-panel-gestures`, then review the guarded signed-release-candidate workflow and encrypted-backup restore/verification logic. Do not trigger the signed-candidate workflow or build an APK as part of this work.
