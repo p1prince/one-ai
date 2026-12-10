@@ -10,32 +10,70 @@ This tracker is the active record for the V1.0 release and distribution phase. I
 ## Current baseline
 
 - Repository: `p1prince/one-ai`
-- Active tested branch: `foundation/bubble-panel-gestures`
-- Baseline commit: `658fd987089ed9770a38fc9545c54362882573ff`
-- Android Validation run #693 passed on the exact baseline SHA.
-- Owner reports that the latest tested build works as expected on the phone.
-- Application ID: `com.oneai.app`
-- Configured app version: `0.2.0`
+- Active development branch: `foundation/bubble-panel-gestures`
+- Current branch HEAD before this tracker update: `5b1b6c34ca391deaedce12032108a0c369631722`
+- Owner-tested app baseline: `658fd987089ed9770a38fc9545c54362882573ff`
+- The current HEAD is a documentation-only child of the owner-tested app baseline.
+- Android Validation run #694 (ID `42635137634`) passed on the exact current HEAD `5b1b6c34ca391deaedce12032108a0c369631722`.
+- Owner reports that the app at the tested baseline works as expected on the phone.
+- Core application ID: `com.oneai.app`
+- Capabilities flavor application ID: `com.oneai.app.capabilities` (separate flavor identity; not the Core update target)
+- Configured version name: `0.2.0`
 - Configured Android version code: `2`
+- Proposed first official Core release: `1.0.0`, version code `3`, subject to release-build variant verification.
 
 ## Release status
 
 | Batch | Work | Status | Evidence / next action |
 |---:|---|---|---|
-| 1 | Release baseline and identity audit | 🟡 In progress | Repository baseline and package/version values confirmed. Complete audit of variants, signing configuration, workflow and debug-to-release transition. |
-| 2 | Permanent release signing and build pipeline | ⚪ Not started | Requires owner authorization for release-key creation/import and protected secret setup. |
+| 1 | Release baseline and identity audit | ✅ Complete | Exact branch HEAD and CI verified; Core and capabilities application IDs and version values inspected; build/validation workflows reviewed; repository release-signing configuration and upgrade/data-continuity risks documented below. |
+| 2 | Permanent release signing and build pipeline | ⚪ Not started | Next batch. Requires separate explicit owner authorization before creating/importing a permanent release key or changing protected signing secrets. |
 | 3 | Core in-app update manager | ⚪ Not started | Must be included before first public V1.0 so V1.0 can discover later releases. |
-| 4 | Upgrade continuity and data preservation | ⚪ Not started | Test same-package, same-release-signer in-place upgrades and database migrations. |
+| 4 | Upgrade continuity and data preservation | ⚪ Not started | Test same-package, same-release-signer in-place upgrades and data continuity. |
 | 5 | V1.0 release candidate review and owner acceptance | ⚪ Not started | Requires exact signed artifact and device test evidence. |
 | 6 | Merge, tag and publish ONE AI 1.0.0 | 🔒 Owner authorization required | No merge, tag, release publication or release APK is authorized yet. |
+
+## Batch 1 — Audit findings
+
+### Identity and versioning
+
+- Core app ID is `com.oneai.app`; the capabilities flavor has a distinct ID, `com.oneai.app.capabilities`.
+- Both flavors currently declare version code `2`; Core version name is `0.2.0` and capabilities version name is `0.2.0-capabilities`.
+- The first official Core release should use a version code greater than 2. Code `3` is the current proposal, pending confirmation against the actual release variant configuration in Batch 2.
+- Preserve `com.oneai.app` as the Core package ID. Do not change it as part of release preparation.
+
+### CI and build workflows
+
+- Android Validation run #694, ID `42635137634`, completed successfully on exact HEAD `5b1b6c34ca391deaedce12032108a0c369631722`.
+- Validation runs unit tests, lint and Android test-source compilation. It does not build or package an APK and does not constitute emulator/device runtime verification.
+- `.github/workflows/android.yml` is manual-only (`workflow_dispatch`). It builds the Core debug APK and the separate Echo sample plugin APK. It is not a signed release pipeline and does not publish GitHub Releases.
+- No GitHub Releases were present at the time of the audit.
+
+### Signing and first-update compatibility
+
+- No permanent release signing configuration or signed-release workflow is established in the tracked repository.
+- The audit cannot establish whether a private keystore exists outside the repository or inspect protected GitHub Actions secrets. Do not infer that no external key exists.
+- The signing certificate of the APK currently installed on the owner's device has not been measured/recorded.
+- A debug-installed app generally cannot be updated in place by a differently signed release APK. Plan and test the initial debug-to-release transition carefully; it may require a one-time uninstall/reinstall.
+- Once the official release signer is established, every future update must retain the same application ID and signing identity and use a strictly higher version code.
+
+### Data and credential continuity
+
+- The app uses SharedPreferences-backed storage for provider profiles, active provider selection, saved commands, plugin metadata/configuration, activity history, Bubble state and related settings.
+- Provider credentials and the ChatGPT session are encrypted with Android Keystore-backed keys. An exported copy of encrypted preference values alone cannot restore those credentials after the original app/key context is removed; users may need to re-enter API credentials and reconnect ChatGPT after a reinstall.
+- Chat history is currently in-memory and is not persisted.
+- The manifest sets `android:allowBackup="false"`. Keep that setting until a deliberate, security-reviewed backup design exists; do not silently enable backup of secrets.
+- Plugin APKs are separate Android packages. Uninstalling ONE AI does not normally uninstall those packages, but ONE AI's local plugin metadata/trust records may be lost and need to be restored or reconfirmed.
+- No complete user-facing whole-app backup/export/restore feature was identified in the audited app UI/source. Plugin import is not equivalent to app-data backup.
 
 ## Important constraints
 
 - Do not rebuild completed app features or restart the product roadmap.
-- Keep `applicationId = com.oneai.app`.
+- Keep `applicationId = com.oneai.app` for Core.
 - Do not reset Android `versionCode`; current configured value is 2. The first official release must use a higher value, confirmed across variants.
 - Keep the permanent release keystore private, backed up, and out of Git.
-- A debug-signed test install may need a one-time uninstall/reinstall to move to a different release certificate. Protect/export user data before that transition.
+- Do not create/import a key or change GitHub signing secrets without explicit owner authorization.
+- Protect user data before any one-time debug-to-release transition.
 - Future official updates must use the same package ID and release-signing identity, and a strictly higher version code.
 - The updater is Core functionality and must ship in V1.0 if V1.0 is expected to detect future releases.
 - Android installation confirmation remains user-controlled. No silent install.
@@ -46,5 +84,7 @@ This tracker is the active record for the V1.0 release and distribution phase. I
 | Date | Commit / reference | Work | Verification |
 |---|---|---|---|
 | 2026-11-09 | `658fd987089ed9770a38fc9545c54362882573ff` | Owner-tested current app baseline, including Floating Bubble interaction and Settings section navigation | Android Validation #693 passed on exact SHA; owner reports device test passed |
+| 2026-11-09 | `5b1b6c34ca391deaedce12032108a0c369631722` | Established the V1.0 release roadmap and archive structure | Android Validation #694 passed on exact SHA; documentation-only commit |
+| 2026-12-10 | Pending tracker-only commit | Completed Batch 1 identity, CI/workflow, signing-configuration and data-continuity audit; recorded findings and next batch | Audit findings recorded from live repository inspection; no app source, APK, signing key or secret changed |
 
 Update this file after each batch with exact commit SHA, CI run ID, device/emulator evidence, owner approvals, and the next single task. Never mark a batch complete based on a plan or a code review alone.
