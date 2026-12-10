@@ -47,7 +47,7 @@ jobs:
       - name: Restore and verify permanent signing key
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          BACKUP_BASE64: ${{ secrets.ONEAI_RELEASE_KEYSTORE_BACKUP_BASE64 }}
           BACKUP_PASSPHRASE: ${{ secrets.ONEAI_RELEASE_BACKUP_PASSPHRASE }}
           STORE_PASSWORD: ${{ secrets.ONEAI_RELEASE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ONEAI_RELEASE_KEY_ALIAS }}
@@ -55,12 +55,17 @@ jobs:
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/oneai-signing"
-          mkdir -m 700 -p "$work"
-          gh run download 48553117745 --repo "$GITHUB_REPOSITORY" \
-            --name one-ai-release-keystore-encrypted-backup --dir "$work/backup"
+          mkdir -m 700 -p "$work/backup"
+          test -n "$BACKUP_BASE64"
+          printf '%s' "$BACKUP_BASE64" | base64 --decode > "$work/backup.zip"
+          unzip -tq "$work/backup.zip"
+          unzip -q "$work/backup.zip" -d "$work/backup"
 
-          encrypted="$work/backup/oneai-release.jks.gpg"
-          test -s "$encrypted"
+          encrypted="$(find "$work/backup" -type f -name 'oneai-release.jks.gpg' -print -quit)"
+          certificate="$(find "$work/backup" -type f -name 'oneai-release-certificate.pem' -print -quit)"
+          test -n "$encrypted" && test -s "$encrypted"
+          test -n "$certificate" && test -s "$certificate"
+
           printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --no-symkey-cache \
             --pinentry-mode loopback --passphrase-fd 0 \
             --output "$work/oneai-release.jks" --decrypt "$encrypted"
@@ -75,8 +80,7 @@ jobs:
           keytool -exportcert -rfc -alias "$KEY_ALIAS" \
             -keystore "$work/oneai-release.jks" -storepass "$STORE_PASSWORD" \
             -file "$work/recovered-certificate.pem"
-          cmp "$work/recovered-certificate.pem" \
-            "$work/backup/oneai-release-certificate.pem"
+          cmp "$work/recovered-certificate.pem" "$certificate"
 
           echo "ONEAI_RELEASE_KEYSTORE_PATH=$work/oneai-release.jks" >> "$GITHUB_ENV"
 
