@@ -14,12 +14,16 @@ data class CommandRecord(val id: String, val title: String, val prompt: String, 
 class OneAiStore(context: Context) {
     private val prefs = context.getSharedPreferences("one_ai_store", Context.MODE_PRIVATE)
 
-    fun plugins(): List<PluginRecord> = readArray("plugins").mapNotNull {
-        runCatching {
-            PluginRecord(it.getString("id"), it.getString("name"), it.optString("version", "1.0"),
-                it.optString("description", ""), it.getJSONArray("capabilities").toStringList(),
-                it.optBoolean("enabled", false), it.optBoolean("developerCreated", false))
-        }.getOrNull()
+    fun plugins(): List<PluginRecord> = buildList {
+        val records = readArray("plugins")
+        for (index in 0 until records.length()) {
+            val item = records.optJSONObject(index) ?: continue
+            runCatching {
+                PluginRecord(item.getString("id"), item.getString("name"), item.optString("version", "1.0"),
+                    item.optString("description", ""), item.getJSONArray("capabilities").toStringList(),
+                    item.optBoolean("enabled", false), item.optBoolean("developerCreated", false))
+            }.getOrNull()?.let { add(it) }
+        }
     }
 
     fun savePlugin(plugin: PluginRecord) {
@@ -41,8 +45,14 @@ class OneAiStore(context: Context) {
         } })
     }
 
-    fun commands(): List<CommandRecord> = readArray("commands").mapNotNull {
-        runCatching { CommandRecord(it.getString("id"), it.getString("title"), it.getString("prompt"), it.optBoolean("enabled", true)) }.getOrNull()
+    fun commands(): List<CommandRecord> = buildList {
+        val records = readArray("commands")
+        for (index in 0 until records.length()) {
+            val item = records.optJSONObject(index) ?: continue
+            runCatching {
+                CommandRecord(item.getString("id"), item.getString("title"), item.getString("prompt"), item.optBoolean("enabled", true))
+            }.getOrNull()?.let { add(it) }
+        }
     }
 
     fun saveCommand(command: CommandRecord) {
