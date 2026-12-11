@@ -38,3 +38,8 @@ Never paste any secret into chat, source files, workflow inputs, or logs. Do not
 ## Recovery
 
 On a trusted computer, decrypt `oneai-release.jks.gpg` with GPG using `ONEAI_RELEASE_BACKUP_PASSPHRASE`. The resulting JKS also requires the keystore password, key password, and alias. The PEM certificate and fingerprint are public verification material. Keep the encrypted backup and its passphrase in separate secure locations.
+
+
+## Project-protection requirements
+
+Release signing and release workflows are also governed by `docs/PROJECT_PROTECTION_POLICY.md` and `docs/AI_AGENT_RULES.md`. No signing key, backup, password, alias or Actions secret may be regenerated, rotated, deleted or exposed without separate explicit owner authorization. A successful validation workflow is not permission to build an APK, merge, tag or publish.

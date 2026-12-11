@@ -141,3 +141,8 @@ This section is a historical handoff snapshot taken from `DEVELOPMENT_TRACKER.md
 - Batches 3–6 had not started.
 
 **Recovery update (2026-12-10):** The complete owner-tested source tree was restored on the isolated branch `recovery/v1.0-full-source-restoration` from exact commit `658fd987089ed9770a38fc9545c54362882573ff`. The release signing configuration and guarded workflows have been reapplied to that complete tree. The next action is the no-APK validation workflow on the recovery branch. This recovery does not authorize a signed APK, merge, tag or publication.
+
+
+## Mandatory project protection policy (2026-12-10)
+
+All V1.0 release work is additionally governed by `docs/PROJECT_PROTECTION_POLICY.md` and `docs/AI_AGENT_RULES.md`. These controls are mandatory and do not change the product architecture or authorize source deletion, APK builds, signing-key changes, merges, tags or publication. The source-integrity PR gate is a detector; GitHub rulesets must separately require its status check. See `docs/SECURITY_UPGRADE_STATUS.md` for the implementation branch and owner-only settings still outstanding.
